@@ -42,3 +42,5 @@ export interface DayExpenses {
   expenses: Expense[];
   total: number;
 }
+
+export type FormErrors = Partial<Record<keyof ExpenseFormData, string>>;

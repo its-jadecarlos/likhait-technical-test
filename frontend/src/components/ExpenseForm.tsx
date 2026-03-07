@@ -7,6 +7,7 @@ import { ExpenseFormData } from "../types";
 import { EXPENSE_CATEGORIES } from "../constants/categories";
 import { TextField, SelectBox, Button } from "../vibes";
 import { useExpenseForm } from "../hooks/useExpenseForm";
+import { required, greaterThanZero, pastDayOrToday } from "../utils/validatorUtils";
 
 interface ExpenseFormProps {
   initialData?: Partial<ExpenseFormData>;
@@ -25,6 +26,12 @@ export function ExpenseForm({
     useExpenseForm({
       initialData,
       onSubmit,
+      validationRules: {
+        amount: [required("Amount is required"), greaterThanZero("Amount must be greater than 0")],
+        description: [required("Description is required")],
+        category: [required("Category is required")],
+        date: [required("Date is required"), pastDayOrToday("Date should be a past date or today.")],
+      },
     });
 
   const formStyle: React.CSSProperties = {
