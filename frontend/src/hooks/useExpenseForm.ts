@@ -3,15 +3,19 @@
  */
 
 import { useState } from "react";
-import { ExpenseFormData } from "../types";
+import { ExpenseFormData, FormErrors } from "../types";
 import { formatDate } from "../utils/expenseUtils";
+
+type FieldValidator = (value: string, formData: ExpenseFormData) => string | undefined;
+type ValidationRules = Partial<Record<keyof ExpenseFormData, FieldValidator[]>>;
 
 interface UseExpenseFormProps {
   initialData?: Partial<ExpenseFormData>;
   onSubmit: (data: ExpenseFormData) => Promise<void>;
+  validationRules?: ValidationRules;
 }
 
-export function useExpenseForm({ initialData, onSubmit }: UseExpenseFormProps) {
+export function useExpenseForm({ initialData, onSubmit, validationRules = {} }: UseExpenseFormProps) {
   const [formData, setFormData] = useState<ExpenseFormData>({
     amount: initialData?.amount || "",
     description: initialData?.description || "",
@@ -19,7 +23,7 @@ export function useExpenseForm({ initialData, onSubmit }: UseExpenseFormProps) {
     date: initialData?.date || formatDate(new Date()),
   });
 
-  const [errors, setErrors] = useState<Partial<ExpenseFormData>>({});
+  const [errors, setErrors] = useState<FormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleChange = (field: keyof ExpenseFormData, value: string) => {
@@ -31,23 +35,16 @@ export function useExpenseForm({ initialData, onSubmit }: UseExpenseFormProps) {
   };
 
   const validateForm = (): boolean => {
-    const newErrors: Partial<ExpenseFormData> = {};
+    const newErrors: FormErrors = {};
 
-    if (!formData.amount || Number(formData.amount) <= 0) {
-      newErrors.amount = "Amount must be greater than 0";
-    }
+    (Object.keys(validationRules) as Array<keyof ExpenseFormData>).forEach((field) => {
+      const rules = validationRules[field] ?? [];
+      const error = rules
+        .map((rule) => rule(formData[field], formData))
+        .find((result) => result !== undefined);
 
-    if (!formData.description.trim()) {
-      newErrors.description = "Description is required";
-    }
-
-    if (!formData.category) {
-      newErrors.category = "Category is required";
-    }
-
-    if (!formData.date) {
-      newErrors.date = "Date is required";
-    }
+      if (error) newErrors[field] = error;
+    });
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
